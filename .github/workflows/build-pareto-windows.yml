@@ -1,0 +1,26 @@
+name: Build CGBJ for Windows
+on:
+  push:
+    branches: [build/pareto-windows]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build pinned sources
+        run: cargo build --release --locked -p victory
+      - name: Package launcher and runtime
+        shell: pwsh
+        run: |
+          $package = New-Item -ItemType Directory -Path package
+          Copy-Item Play-VIctory.cmd, LICENSE, README.md -Destination $package
+          Copy-Item target/release/victory.exe -Destination (Join-Path $package 'victory-3d-rtx-pareto-residency.exe')
+          Get-ChildItem $package -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf) } | Set-Content (Join-Path $package SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CGBJ-pareto-windows-x64
+          path: package/
+          if-no-files-found: error
